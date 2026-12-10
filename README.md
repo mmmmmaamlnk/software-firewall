@@ -1,2 +1,26 @@
-# software-firewall
-Python software firewall with dynamic rules and event logging
+# ЛР №7. Розробка програмного брандмауера
+
+> Це **поради**, а не інструкція. Демо — проксі‑брандмауер без прав root, для навчання.
+
+## Швидкий старт
+```bash
+python firewall.py --config config.json
+# В іншому терміналі: додати правило deny TCP на 1.1.1.1:80
+curl -s http://127.0.0.1:8081/rules -X POST -H 'Content-Type: application/json' -d '{"action":"deny","src_ip_cidr":"0.0.0.0/0","dst_ip_cidr":"1.1.1.1/32","src_port":0,"dst_port":80,"proto":"TCP","priority":10,"enabled":true}'
+
+# Спробуйте: curl -v http://127.0.0.1:8080  (проксі далі на example.org:80 за замовчуванням)
+# Переглянути правила:  curl -s http://127.0.0.1:8081/rules | jq
+# Видалити/вимкнути:    curl -X DELETE http://127.0.0.1:8081/rules/<id>  або PATCH ... enabled=false
+# Аналіз логів:         python analyze_logs.py logs/events.jsonl
+```
+
+## Ідея
+- Проксі TCP/UDP портів зі **застосуванням правил** (IP/порт/протокол) у реальному часі.
+- **Admin API** на 127.0.0.1:8081 — додавання/вимкнення/видалення правил, гаряче перезавантаження.
+- **JSON‑журнали**: дозволи/блоки, причина, параметри з'єднання.
+- **Виявлення конфліктів**: дублікати/перекриття з різною дією.
+
+## Обмеження
+- Це **user‑space** проксі, а не системний фільтр пакетів.
+- Продуктивність нижча, ніж у ядра/еполл‑серверів або eBPF/nftables.
+- Для прод‑сценаріїв див. nftables/WFP/PF або NFQUEUE/eBPF.
